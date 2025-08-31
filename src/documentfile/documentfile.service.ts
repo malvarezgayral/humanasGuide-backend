@@ -12,7 +12,7 @@ import { UpdateFileDto } from './dto/update-file.dto';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DocumentFile } from './entities/documentfile.entity';
-import { FileRepository } from './documentfile.repository';
+// import { FileRepository } from './documentfile.repository';
 import { FileTableDto } from './dto/get-fileTable.dto';
 import { Subject } from 'src/subject/entities/subject.entity';
 import { Major } from 'src/major/entities/major.entity';
@@ -22,7 +22,7 @@ import { google, drive_v3 } from 'googleapis';
 import { createReadStream, createWriteStream, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
-import { File as MulterFile } from 'multer';
+import type { Express } from 'express';
 
 @Injectable()
 export class DocumentFileService { 
@@ -30,13 +30,16 @@ export class DocumentFileService {
   
   constructor(
     @InjectRepository(DocumentFile)
-    private fileRepository: FileRepository,
+    private fileRepository: Repository<DocumentFile>,
     @InjectRepository(Subject)
     private subjectRepository: Repository<Subject>,
   ) {
     // Constructor logic can be added here if needed
     // For example, initializing a database connection or setting up services
-    this.initDriveClient();
+    const useDrive = process.env.USE_DRIVE === 'true';
+    if (useDrive) {
+      this.initDriveClient();
+    }
   }
 
   /** Initialize Google Drive client with proper scopes **/
@@ -55,18 +58,35 @@ export class DocumentFileService {
     return Object.keys(FileType);
   }
 
-  async getFilesTable() {
-      const filesList = await this.fileRepository.getAllFilesForTable();
-      for (const file of filesList) {
+  async getFilesTable(): Promise<FileTableDto[]> {
+      const filesList = await this.fileRepository.find();
+      const fileDtos: FileTableDto[] = [];
 
-        const majorsBySubject: Major[] = await this.subjectRepository.createQueryBuilder('s') //"from Subject s"
-          .select('s.majors') //"SELECT s.majors"
-          .where('s.id = :subjectId', { subjectId: file.subjectId }) // "WHERE s.id = :subjectId"
-          .getRawMany<Major>();
+      for (const file of filesList) {
+        // Get subject with majors
+        const subject = await this.subjectRepository.findOne({
+          where: { id: file.subjectId },
+          relations: ['majors']
+        });
+
+        if (subject) {
+          const fileDto = new FileTableDto();
+          fileDto.id = file.id;
+          fileDto.name = file.name;
+          fileDto.url = file.url;
+          fileDto.subjectId = file.subjectId;
+          fileDto.subject = subject.name;
+          fileDto.type = file.type;
+          fileDto.uploadDate = file.uploadDate;
+          fileDto.month = file.month;
+          fileDto.quarter = subject.quarter;
+          fileDto.majors = subject.majors;
           
-        const fileDto = new FileTableDto();
-        fileDto.majors = majorsBySubject;
+          fileDtos.push(fileDto);
+        }
       }
+      
+      return fileDtos;
   }
 
   /** Get all available file months as DTOs **/
@@ -79,13 +99,13 @@ export class DocumentFileService {
   }
 
   /** Get all files stored in DB **/
-  async findAll(): Promise<File[]> {
+  async findAll(): Promise<DocumentFile[]> {
     return this.fileRepository.find();
   }
 
   /** Create a file on Google Drive **/
   private async createDriveFile(
-    file: MulterFile,
+    file: Express.Multer.File,
     drive: drive_v3.Drive,
   ): Promise<drive_v3.Schema$File> {
     // Store the file temporarily on disk
@@ -160,17 +180,21 @@ export class DocumentFileService {
 
   /** Save a file: upload to Drive and persist in DB **/
   async saveFile(
-    file: MulterFile,
+    file: Express.Multer.File,
     catedraId: string,
     tipo: FileType,
     anio: number,
     llamado: FileMonth,
-  ): Promise<File> {
-    const driveFile = await this.createDriveFile(file, this.driveClient);
+  ): Promise<DocumentFile> {
+    let webViewLink = '';
+    if (this.driveClient) {
+      const driveFile = await this.createDriveFile(file, this.driveClient);
+      webViewLink = driveFile.webViewLink ?? '';
+    }
 
     const newFile = new DocumentFile();
     newFile.name = await this.generateFileName(catedraId, tipo, anio, llamado);
-    newFile.url = driveFile.webViewLink ?? '';
+    newFile.url = webViewLink;
     newFile.subjectId = +catedraId;
     newFile.type = tipo;
     newFile.uploadDate = new Date();

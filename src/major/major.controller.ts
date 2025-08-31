@@ -17,7 +17,7 @@ export class MajorController {
     }
 
     @Get('name/:name')
-    async findOne(@Param('name') name): Promise<Major> {
+    async findOne(@Param('name') name: string): Promise<Major> {
         const major = await this.majorService.findOne(name);
         if (!major) {
             throw new NotFoundException(`Major with name ${name} not found`);

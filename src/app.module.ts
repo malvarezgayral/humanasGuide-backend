@@ -5,6 +5,7 @@ import { AppService } from './app.service';
 import { MajorModule } from './major/major.module';
 import { SubjectModule } from './subject/subject.module';
 import { DocumentFileModule } from './documentfile/documentfile.module';
+import { AiModule } from './ai/ai.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Subject } from './subject/entities/subject.entity';
 import { Major } from './major/entities/major.entity';
@@ -27,6 +28,7 @@ import { DataLoaderModule } from './utils/dataloader/dataloader.module';
     MajorModule,
     SubjectModule,
     DocumentFileModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [AppService],

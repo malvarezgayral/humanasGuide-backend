@@ -18,7 +18,7 @@ export class SubjectController {
   }
 
   @Get('major/:majorId')
-  async findSubjectsByMajor(majorId: number): Promise<ResponseSubjectDto[]> {
+  async findSubjectsByMajor(@Param('majorId') majorId: number): Promise<ResponseSubjectDto[]> {
     const subjects = await this.subjectService.findSubjectsByMajor(majorId);
     if (!subjects || subjects.length === 0) {
       throw new NotFoundException('No subjects found');
