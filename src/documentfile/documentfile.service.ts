@@ -6,7 +6,7 @@
 /* eslint-disable prettier/prettier */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable prettier/prettier */
-import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { CreateFileDto } from './dto/create-file.dto';
 import { UpdateFileDto } from './dto/update-file.dto';
 import { Repository } from 'typeorm';
@@ -19,10 +19,9 @@ import { Major } from 'src/major/entities/major.entity';
 import { FileType } from './enums/documentfile.enum.type';
 import { FileMonth } from './enums/documentfile.enum.month';
 import { google, drive_v3 } from 'googleapis';
-import { createReadStream, createWriteStream, unlinkSync } from 'node:fs';
-import { join } from 'node:path';
-import { v4 as uuidv4 } from 'uuid';
+import { Readable } from 'node:stream';
 import type { Express } from 'express';
+import { GoogleDriveManager } from './google-drive.manager';
 
 @Injectable()
 export class DocumentFileService { 
@@ -36,20 +35,23 @@ export class DocumentFileService {
   ) {
     // Constructor logic can be added here if needed
     // For example, initializing a database connection or setting up services
-    const useDrive = process.env.USE_DRIVE === 'true';
-    if (useDrive) {
+    //const useDrive = process.env.USE_DRIVE === 'true';
+    //if (useDrive) {
       this.initDriveClient();
-    }
+      Logger.log('drive client initialized')
+    //}
   }
 
-  /** Initialize Google Drive client with proper scopes **/
+  /** Initialize Google Drive client via centralized manager **/
   private initDriveClient() {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-    const auth = new google.auth.GoogleAuth({
-      scopes: ['https://www.googleapis.com/auth/drive'],
-    });
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-    this.driveClient = google.drive({ version: 'v3', auth });
+    GoogleDriveManager.createDriveClient()
+      .then((drive) => {
+        this.driveClient = drive;
+        Logger.log('drive client initialized by manager');
+      })
+      .catch((e) => {
+        Logger.error('Failed to initialize Google Drive client', e as Error);
+      });
   }
 
   
@@ -108,33 +110,24 @@ export class DocumentFileService {
     file: Express.Multer.File,
     drive: drive_v3.Drive,
   ): Promise<drive_v3.Schema$File> {
-    // Store the file temporarily on disk
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-    const tempFileName = `${uuidv4()}-${file.originalname}`;
-    const tempFilePath = join(process.cwd(), tempFileName);
-
-    await new Promise<void>((resolve, reject) => {
-      const writeStream = createWriteStream(tempFilePath);
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-      writeStream.write(file.buffer);
-      writeStream.end();
-      writeStream.on('finish', resolve);
-      writeStream.on('error', reject);
-    });
-
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      const bufferStream = new Readable();
+      bufferStream.push(file.buffer);
+      bufferStream.push(null);
+
       const response = await drive.files.create({
         requestBody: {
           name: file.originalname,
+          parents: process.env.GOOGLE_DRIVE_FOLDER_ID ? [process.env.GOOGLE_DRIVE_FOLDER_ID] : ['0AHZRukbK2GnZUk9PVA'],
         },
         media: {
           mimeType: file.mimetype,
-          body: createReadStream(tempFilePath),
+          body: bufferStream,
         },
-        fields: 'id, webViewLink',
+        fields: 'id, webViewLink, webContentLink',
+        supportsAllDrives: true,
       });
-
+      Logger.log('response drive file creation: ', response)
       // Make the file public
       if (typeof response.data.id !== 'string') {
         throw new Error('Google Drive did not return a valid file ID');
@@ -145,20 +138,13 @@ export class DocumentFileService {
           type: 'anyone',
           role: 'reader',
         },
+        supportsAllDrives: true,
       });
 
       return response.data;
     } catch (err) {
-      throw new InternalServerErrorException(
-        'Failed to upload file to Google Drive',
-      );
-    } finally {
-      // Clean up temp file
-      try {
-        unlinkSync(tempFilePath);
-      } catch (e) {
-        console.warn(`Failed to clean up temp file: ${tempFilePath}`);
-      }
+      Logger.error('Drive upload failed', err as Error);
+      throw new InternalServerErrorException('Failed to upload file to Google Drive');
     }
   }
 
@@ -191,7 +177,7 @@ export class DocumentFileService {
       const driveFile = await this.createDriveFile(file, this.driveClient);
       webViewLink = driveFile.webViewLink ?? '';
     }
-
+    Logger.log('web link: ', webViewLink)
     const newFile = new DocumentFile();
     newFile.name = await this.generateFileName(catedraId, tipo, anio, llamado);
     newFile.url = webViewLink;

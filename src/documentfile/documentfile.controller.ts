@@ -1,5 +1,5 @@
 /* eslint-disable prettier/prettier */
-import { Controller, Get, Post, Body, UploadedFile, UseInterceptors, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Body, UploadedFile, UseInterceptors, BadRequestException, Logger } from '@nestjs/common';
 import type { Express } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -70,7 +70,7 @@ export class DocumentFileController {
       }
       year = parseInt(anio);
     }
-
+    Logger.log('fileType: ', file)
     return await this.fileService.saveFile(file, catedraId, fileType, year, fileMonth);
   }
 }
