@@ -81,6 +81,7 @@ export class DataLoaderHelper {
         url: arch[2],
         type: FileType[arch[3] as keyof typeof FileType],
         month: FileMonth[arch[4] as keyof typeof FileMonth],
+        uploadDate: new Date(arch[6]),
         subjectId: parseInt(arch[5], 10),
       });
 

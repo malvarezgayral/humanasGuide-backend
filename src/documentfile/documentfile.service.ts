@@ -26,6 +26,7 @@ import { GoogleDriveManager } from './google-drive.manager';
 @Injectable()
 export class DocumentFileService { 
   private driveClient: drive_v3.Drive;
+  private folderDriveId: string;
   
   constructor(
     @InjectRepository(DocumentFile)
@@ -38,6 +39,7 @@ export class DocumentFileService {
     //const useDrive = process.env.USE_DRIVE === 'true';
     //if (useDrive) {
       this.initDriveClient();
+      this.folderDriveId = process.env.GOOGLE_DRIVE_FOLDER_ID ?? '0AHZRukbK2GnZUk9PVA';
       Logger.log('drive client initialized')
     //}
   }
@@ -118,7 +120,7 @@ export class DocumentFileService {
       const response = await drive.files.create({
         requestBody: {
           name: file.originalname,
-          parents: process.env.GOOGLE_DRIVE_FOLDER_ID ? [process.env.GOOGLE_DRIVE_FOLDER_ID] : ['0AHZRukbK2GnZUk9PVA'],
+          parents: [this.folderDriveId],
         },
         media: {
           mimeType: file.mimetype,

@@ -5,6 +5,8 @@ services:
     image: mysql:8.0
     ports:
       - "3307:3306"
+    mem_limit: 2g
+    cpus: 2
     environment:
       MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
       MYSQL_DATABASE: guiahumanas
