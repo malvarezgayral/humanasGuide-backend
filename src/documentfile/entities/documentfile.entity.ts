@@ -23,6 +23,9 @@ export class DocumentFile {
   @Column({ type: 'date', nullable: true })
   uploadDate: Date;
 
+  @Column({ type: 'varchar', nullable: true })
+  year: string;
+
   @Column({ type: 'enum', enum: FileMonth, nullable: true })
   month: FileMonth;
 }

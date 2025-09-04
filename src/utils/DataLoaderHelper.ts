@@ -82,6 +82,7 @@ export class DataLoaderHelper {
         type: FileType[arch[3] as keyof typeof FileType],
         month: FileMonth[arch[4] as keyof typeof FileMonth],
         uploadDate: new Date(arch[6]),
+        year: arch[7],
         subjectId: parseInt(arch[5], 10),
       });
 

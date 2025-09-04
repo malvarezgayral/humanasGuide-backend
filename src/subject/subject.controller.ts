@@ -35,6 +35,16 @@ export class SubjectController {
     return yearsOfSubject;
   }
 
+  @Get('/years') //obtiene todos los años desde 1974 hasta el año actual
+  getAllYears(): string[] {
+    const years = this.subjectService.getAllYears();
+    if (!years || years.length === 0) {
+      throw new NotFoundException('No years found');
+    }
+    return years;
+  }
+  
+
   @Get('/names')
   async getAllSubjectsNames(): Promise<string[]> {
     const subjects = await this.subjectService.getAllSubjectsNames();

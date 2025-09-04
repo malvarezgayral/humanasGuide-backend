@@ -11,6 +11,7 @@ export class FileTableDto {
     subject: string; // Subject name for frontend display
     type: FileType;
     uploadDate?: Date;
+    year: string;
     month: FileMonth;
     quarter: number;
     majors: Major[];

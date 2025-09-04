@@ -70,6 +70,16 @@ export class SubjectService {
     return years;
   }
 
+  getAllYears(): string[] {
+    //devuelve todos los años desde 1974 hasta el año actual
+    const years: string[] = [];
+    const currentYear = new Date().getFullYear(); // Get the current year
+    for (let i = 1974; i <= currentYear; i++) {
+      years.push(i.toString());
+    }
+    return years;
+  }
+
   async getAllSubjectsNames(): Promise<string[]> {
     const subjects = await this.subjectRepository.find();
     return subjects.map(subject => subject.name);

@@ -82,6 +82,7 @@ export class DocumentFileService {
           fileDto.subject = subject.name;
           fileDto.type = file.type;
           fileDto.uploadDate = file.uploadDate;
+          fileDto.year = file.year;
           fileDto.month = file.month;
           fileDto.quarter = subject.quarter;
           fileDto.majors = subject.majors;
