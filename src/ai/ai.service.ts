@@ -1,20 +1,26 @@
 /* eslint-disable prettier/prettier */
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import axios from 'axios';
+import { GetAphorismDto } from './dto/get-aphorism.dto';
 
 @Injectable()
 export class AiService {
   private readonly microserviceUrl = process.env.MICROSERVICE_URL || 'http://localhost:8000';
 
-  async getAphorism(): Promise<{ aphorism: string }> {
-    try {
+  async getAphorism(): Promise<GetAphorismDto> {
+    //try {
       // Call to microservice for aphorism generation
-      const response = await axios.get(`${this.microserviceUrl}/generate_aphorism`);
-      
+      const response = await axios.get<GetAphorismDto>(`${this.microserviceUrl}/getAphorism`);
+
+      if (!response.data) {
+        throw new HttpException('No aphorism found', HttpStatus.NOT_FOUND);
+      }
+
       return {
-        aphorism: response.data.aphorism || 'No wisdom available at the moment.'
+        author: response.data.author,
+        aphorism: response.data.aphorism
       };
-    } catch (error) {
+    } /*catch (error) {
       // Fallback aphorisms if microservice is unavailable
       const fallbackAphorisms = [
         'El conocimiento es poder, pero la sabiduría es saber cómo usarlo.',
@@ -29,6 +35,6 @@ export class AiService {
       return {
         aphorism: randomAphorism
       };
-    }
-  }
+    }*/
+  //}
 }
