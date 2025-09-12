@@ -32,10 +32,23 @@ export class SubjectService {
   }
 
   async findSubjectsByMajor(majorId: number) {
+    // First, get subject ids that belong to the given major (no raw any)
+    const subjectIdEntities = await this.subjectRepository
+      .createQueryBuilder('subject')
+      .leftJoin('subject.majors', 'filterMajor')
+      .where('filterMajor.id = :majorId', { majorId })
+      .select(['subject.id'])
+      .getMany();
+
+    const ids = subjectIdEntities.map((s) => s.id);
+
+    if (ids.length === 0) return [];
+
+    // Then, load those subjects including all their majors
     const subjects = await this.subjectRepository
       .createQueryBuilder('subject')
       .leftJoinAndSelect('subject.majors', 'major')
-      .where('major.id = :majorId', { majorId })
+      .where('subject.id IN (:...ids)', { ids })
       .getMany();
 
     if (subjects.length > 0) {
@@ -52,7 +65,7 @@ export class SubjectService {
     } else return []; // Return an empty array if no subjects found
   }
 
-  async getAllYearsBySubject(subjectId: number): Promise<number[]> {
+  async getAllYearsBySubject(subjectId: number): Promise<string[]> {
     const subject = await this.subjectRepository.findOneBy({ id: subjectId });
     if (!subject) {
       throw new NotFoundException(`Subject with id ${subjectId} not found`);
@@ -62,9 +75,11 @@ export class SubjectService {
     const currentYear = new Date().getFullYear(); // Get the current year
 
     // Generate a list of years from the subject's year to the current year
-    const years: number[] = [];
-    for (let i = year; i <= currentYear; i++) {
-      years.push(i);
+    const yearInt = parseInt(year);
+    const currentYearInt = parseInt(currentYear.toString());
+    const years: string[] = [];
+    for (let i = yearInt; i <= currentYearInt; i++) {
+      years.push(i.toString());
     }
 
     return years;

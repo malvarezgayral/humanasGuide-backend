@@ -1,5 +1,6 @@
 /* eslint-disable prettier/prettier */
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm'
+import { Column, Entity, PrimaryGeneratedColumn, ManyToMany } from 'typeorm'
+import { Subject } from '../../subject/entities/subject.entity'
 
 @Entity()
 export class Major {
@@ -22,5 +23,6 @@ export class Major {
     })
     anio_inicio: number;
 
-    subjects: any;
+    @ManyToMany(() => Subject, (subject) => subject.majors)
+    subjects: Subject[];
 }

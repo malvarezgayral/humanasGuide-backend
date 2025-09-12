@@ -95,8 +95,8 @@ export class DocumentFileService {
   }
 
   /** Get all available file months as DTOs **/
-  getMonthsOfFiles(): { name: string }[] {
-    return Object.keys(FileMonth).map((month) => ({ name: month }));
+  getMonthsOfFiles(): string[] {
+    return Object.keys(FileMonth).map((month) => month);
   }
 
   create(createFileDto: CreateFileDto) {

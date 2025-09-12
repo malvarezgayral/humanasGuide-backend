@@ -27,7 +27,7 @@ export class SubjectController {
   }
 
   @Get('/years/:subjectId')
-  async getAllYearsBySubject(@Param('subjectId') subjectId: number): Promise<number[]> {
+  async getAllYearsBySubject(@Param('subjectId') subjectId: number): Promise<string[]> {
     const yearsOfSubject = await this.subjectService.getAllYearsBySubject(subjectId);
     if (!yearsOfSubject || yearsOfSubject.length === 0) {
       throw new NotFoundException(`No years found for subject with id ${subjectId}`);

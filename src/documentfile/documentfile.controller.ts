@@ -51,9 +51,9 @@ export class DocumentFileController {
     }
 
     // Validate and convert parameters
-    const fileType = Object.values(FileType).find(t => t === tipo);
+    const fileType = Object.values(FileType).find(t => t === tipo) as FileType;
     // Defaults for non-FINAL types
-    let fileMonth = Object.values(FileMonth).find(m => m === llamado) ?? FileMonth.NULL;
+    const fileMonth = Object.values(FileMonth).find(m => m === llamado) as FileMonth;
     
     if (!fileType) {
       throw new BadRequestException('Invalid file type');
@@ -62,7 +62,7 @@ export class DocumentFileController {
     // If FINAL, both month and year are required
     let year = Number.isFinite(parseInt(anio)) ? parseInt(anio) : new Date().getFullYear();
     if (fileType === FileType.FINAL) {
-      if (!Object.values(FileMonth).includes(fileMonth)) {
+      if (!Object.values(FileMonth).includes(fileMonth as FileMonth)) {
         throw new BadRequestException('Invalid month');
       }
       if (isNaN(parseInt(anio))) {
@@ -71,6 +71,6 @@ export class DocumentFileController {
       year = parseInt(anio);
     }
     Logger.log('fileType: ', file)
-    return await this.fileService.saveFile(file, catedraId, fileType, year, fileMonth);
+    return await this.fileService.saveFile(file, catedraId, fileType, year, fileMonth as FileMonth);
   }
 }

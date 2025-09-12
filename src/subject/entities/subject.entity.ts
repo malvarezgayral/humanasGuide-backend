@@ -17,7 +17,7 @@ export class Subject {
   name: string;
 
   @Column({ nullable: false })
-  year: number;
+  year: string;
 
   @Column({ nullable: false })
   quarter: number;

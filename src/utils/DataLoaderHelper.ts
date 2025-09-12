@@ -49,7 +49,7 @@ export class DataLoaderHelper {
     for (const cat of catedras.slice(1)) {
       const subject = this.subjectRepository.create({
         name: cat[1],
-        year: parseInt(cat[2], 10),
+        year: cat[2],
         quarter: parseInt(cat[3], 10),
         majors: await this.loadCarrerasMateria(parseInt(cat[0], 10)),
       });

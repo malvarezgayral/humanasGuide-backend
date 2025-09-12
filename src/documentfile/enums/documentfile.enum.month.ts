@@ -1,7 +1,6 @@
 /* eslint-disable prettier/prettier */
 
 export enum FileMonth {
-    NULL = 'NULL',
     FEBRERO = 'FEBRERO',
     MARZO = 'MARZO',
     ABRIL = 'ABRIL',

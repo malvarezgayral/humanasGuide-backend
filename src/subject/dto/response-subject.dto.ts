@@ -2,7 +2,7 @@
 export class ResponseSubjectDto {
   id: number;
   name: string;
-  year: number;
+  year: string;
   quarter: number;
   majorIds: number[];
 }
