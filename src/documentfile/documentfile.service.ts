@@ -155,7 +155,7 @@ export class DocumentFileService {
   private async generateFileName(
     catedraId: string,
     tipo: FileType,
-    anio: number,
+    anio: string,
     llamado: FileMonth,
   ): Promise<string> {
     const subject = await this.subjectRepository.findOne({
@@ -164,7 +164,7 @@ export class DocumentFileService {
     if (!subject) {
       throw new BadRequestException(`Subject ${catedraId} not found`);
     }
-    return `${subject.name}_${tipo}_${anio}_${llamado}`;
+    return `${subject.name}_${tipo}_${anio}${llamado ? '_' + llamado : ''}`.trim();
   }
 
   /** Save a file: upload to Drive and persist in DB **/
@@ -172,7 +172,7 @@ export class DocumentFileService {
     file: Express.Multer.File,
     catedraId: string,
     tipo: FileType,
-    anio: number,
+    anio: string,
     llamado: FileMonth,
   ): Promise<DocumentFile> {
     let webViewLink = '';
@@ -186,6 +186,7 @@ export class DocumentFileService {
     newFile.url = webViewLink;
     newFile.subjectId = +catedraId;
     newFile.type = tipo;
+    newFile.year = anio;
     newFile.uploadDate = new Date();
     newFile.month = llamado;
 

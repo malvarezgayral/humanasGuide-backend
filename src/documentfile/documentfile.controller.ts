@@ -59,18 +59,12 @@ export class DocumentFileController {
       throw new BadRequestException('Invalid file type');
     }
     
-    // If FINAL, both month and year are required
-    let year = Number.isFinite(parseInt(anio)) ? parseInt(anio) : new Date().getFullYear();
     if (fileType === FileType.FINAL) {
       if (!Object.values(FileMonth).includes(fileMonth as FileMonth)) {
         throw new BadRequestException('Invalid month');
       }
-      if (isNaN(parseInt(anio))) {
-        throw new BadRequestException('Invalid year');
-      }
-      year = parseInt(anio);
     }
     Logger.log('fileType: ', file)
-    return await this.fileService.saveFile(file, catedraId, fileType, year, fileMonth as FileMonth);
+    return await this.fileService.saveFile(file, catedraId, fileType, anio, fileMonth as FileMonth);
   }
 }
